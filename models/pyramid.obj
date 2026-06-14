@@ -1,0 +1,13 @@
+# LensSim sample OBJ: pyramid
+v -1 -1 0
+v 1 -1 0
+v 1 1 0
+v -1 1 0
+v 0 0 1.8
+l 1 2 3 4 1
+l 1 5
+l 2 5
+l 3 5
+l 4 5
+l 1 3
+l 2 4

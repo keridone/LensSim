@@ -1,0 +1,52 @@
+{
+  "created_at": "2026-04-22T01:50:06",
+  "parameters": {
+    "object_distance_mm": 200.0,
+    "object_height_y_mm": 10.0,
+    "object_height_z_mm": 0.0,
+    "initial_sensor_x_mm": 82.0,
+    "stop_radius_mm": 7.0,
+    "focus_scan_min_mm": 25.0,
+    "focus_scan_max_mm": 60.0,
+    "focus_scan_count": 80,
+    "focus_scan_random_samples": 600,
+    "final_trace_random_samples": 2500
+  },
+  "results": {
+    "best_sensor_x_mm": 33.41772151898734,
+    "total_rays": 2500,
+    "sensor_hit_count": 2500,
+    "sensor_hit_rate": 1.0,
+    "psf_shape": [
+      129,
+      129
+    ],
+    "psf_crop_shape": [
+      65,
+      65
+    ],
+    "psf_sum": 1.0,
+    "psf_crop_sum": 1.0,
+    "scene_shape": [
+      128,
+      128
+    ],
+    "image_shape": [
+      128,
+      128
+    ],
+    "image_min": 0.0,
+    "image_max": 1.0,
+    "termination_counts": {
+      "hit_sensor": 2500
+    }
+  },
+  "files": {
+    "focus_curve_image": "focus_curve.png",
+    "ray_trace_image": "ray_trace_three_views.png",
+    "psf_and_image": "psf_and_image.png",
+    "focus_curve_csv": "focus_curve.csv",
+    "sensor_hits_csv": "sensor_hits_yz.csv",
+    "array_data": "simulation_data.npz"
+  }
+}

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LensSim Studio</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark"></div>
+          <div>
+            <h1>LensSim</h1>
+            <p>3D optics simulation studio</p>
+          </div>
+        </div>
+
+        <section class="panel compact">
+          <div class="panel-title">
+            <span>模拟批次</span>
+            <button id="refreshButton" class="icon-button" title="刷新">↻</button>
+          </div>
+          <div id="runList" class="run-list"></div>
+        </section>
+
+        <section class="panel compact">
+          <div class="panel-title">当前结果</div>
+          <dl id="metrics" class="metrics"></dl>
+        </section>
+      </aside>
+
+      <main class="workspace">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Latest run</p>
+            <h2 id="runTitle">加载中...</h2>
+          </div>
+          <div class="toolbar">
+            <input id="modelFileInput" type="file" accept=".glb,.gltf,.obj,model/gltf-binary,model/gltf+json" hidden />
+            <button id="loadModelButton">加载模型</button>
+            <button id="runSimulationButton">运行程序</button>
+            <button id="resetCameraButton">重置视角</button>
+            <button id="fitObjectButton">聚焦模型</button>
+          </div>
+        </header>
+
+        <section class="hero-grid">
+          <div class="scene-panel">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Interactive 3D preview</p>
+                <h3>模型运动、镜头与光路</h3>
+              </div>
+              <span class="hint">左键旋转视角，滚轮前后移动，右键平移相机</span>
+            </div>
+            <div id="sceneCanvas"></div>
+            <div class="model-status" id="modelStatus">正在加载当前模拟物体</div>
+            <div class="scene-controls">
+              <label>
+                相机 x
+                <input id="cameraX" type="range" min="-360" max="220" step="1" value="150" />
+              </label>
+              <label>
+                相机 y
+                <input id="cameraY" type="range" min="-180" max="180" step="1" value="115" />
+              </label>
+              <label>
+                相机 z
+                <input id="cameraZ" type="range" min="-180" max="180" step="1" value="95" />
+              </label>
+            </div>
+          </div>
+
+          <aside class="sensor-panel">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Sensor playback</p>
+                <h3>成像变化过程</h3>
+              </div>
+            </div>
+            <button id="sensorPreviewButton" class="sensor-preview" title="点击放大">
+              <img id="sensorPreviewImage" alt="传感器完整成像" />
+            </button>
+            <div class="playback-controls">
+              <button id="playButton">播放</button>
+              <label>
+                帧
+                <input id="frameSlider" type="range" min="0" max="0" step="1" value="0" />
+              </label>
+              <span id="frameReadout">0 / 0</span>
+            </div>
+          </aside>
+        </section>
+
+        <section class="gallery-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Generated images</p>
+              <h3>图片结果</h3>
+            </div>
+          </div>
+          <div id="imageGallery" class="image-gallery"></div>
+        </section>
+      </main>
+    </div>
+
+    <div id="lightbox" class="lightbox" aria-hidden="true">
+      <button id="lightboxClose" class="lightbox-close" title="关闭">×</button>
+      <figure class="lightbox-frame">
+        <img id="lightboxImage" alt="" />
+        <figcaption id="lightboxCaption"></figcaption>
+      </figure>
+    </div>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.164.1/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/"
+        }
+      }
+    </script>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
