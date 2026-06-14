@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LensSim Autofocus 2D</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="focus-page">
+      <header class="focus-header">
+        <div>
+          <p class="eyebrow">Autofocus playback</p>
+          <h1>二维自动对焦过程</h1>
+        </div>
+        <div class="toolbar">
+          <a class="text-button" href="/">返回 3D 工作台</a>
+          <select id="focusRunSelect" class="standalone-select"></select>
+          <button id="focusReloadButton">刷新</button>
+        </div>
+      </header>
+
+      <section class="focus-layout">
+        <div class="focus-card focus-main-card">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">X-Y optical section</p>
+              <h2 id="focusTitle">加载中...</h2>
+            </div>
+            <span id="focusBadge" class="focus-badge">--</span>
+          </div>
+          <canvas id="focusRayCanvas" width="1280" height="620"></canvas>
+        </div>
+
+        <aside class="focus-card focus-side-card">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Sensor frame</p>
+              <h2>成像清晰度</h2>
+            </div>
+          </div>
+          <img id="focusSensorImage" class="focus-sensor-image" alt="当前焦平面成像" />
+          <dl id="focusMetrics" class="metrics focus-metrics"></dl>
+        </aside>
+      </section>
+
+      <section class="focus-card focus-controls-card">
+        <div class="focus-controls-row">
+          <button id="focusPlayButton">播放</button>
+          <label class="focus-slider-wrap">
+            <span>对焦步进</span>
+            <input id="focusFrameSlider" type="range" min="0" max="0" step="1" value="0" />
+          </label>
+          <span id="focusFrameReadout">0 / 0</span>
+        </div>
+        <div id="focusTimeline" class="focus-timeline"></div>
+      </section>
+    </main>
+
+    <script type="module" src="/focus.js"></script>
+  </body>
+</html>

@@ -9,6 +9,12 @@ from .optics import refract_at_surface
 from .surfaces import SphericalSurface3D, ApertureStop3D, SensorPlane3D
 
 
+LENS_MODES = {
+    "biconvex": "Simple biconvex demonstration lens",
+    "double_gauss": "Symmetric Double Gauss demonstration lens",
+}
+
+
 @dataclass
 class RaySegment3D:
     start: Vec3
@@ -87,6 +93,50 @@ def build_biconvex_lens_3d(sensor_x: float = 82.0, stop_radius: float = 7.0) -> 
     stop = ApertureStop3D(x=4.0, radius=stop_radius, label="aperture_stop")
     sensor = SensorPlane3D(x=sensor_x, half_width_y=18.0, half_width_z=18.0, label="sensor")
     return LensSystem3D(surfaces, stop, sensor, "BiconvexDemo3D")
+
+
+def build_double_gauss_lens_3d(sensor_x: float = 82.0, stop_radius: float = 7.0) -> LensSystem3D:
+    air = 1.0
+    crown = 1.5168
+    flint = 1.6200
+
+    surfaces = [
+        SphericalSurface3D(0.0, 80.0, 15.0, air, crown, "dg_front_positive_1"),
+        SphericalSurface3D(3.0, -80.0, 15.0, crown, air, "dg_front_positive_2"),
+        SphericalSurface3D(5.0, -120.0, 13.0, air, flint, "dg_front_negative_1"),
+        SphericalSurface3D(8.0, -240.0, 13.0, flint, air, "dg_front_negative_2"),
+        SphericalSurface3D(16.0, 240.0, 13.0, air, flint, "dg_rear_negative_1"),
+        SphericalSurface3D(19.0, 120.0, 13.0, flint, air, "dg_rear_negative_2"),
+        SphericalSurface3D(21.0, 80.0, 15.0, air, crown, "dg_rear_positive_1"),
+        SphericalSurface3D(24.0, -80.0, 15.0, crown, air, "dg_rear_positive_2"),
+    ]
+    stop = ApertureStop3D(x=12.0, radius=stop_radius, label="aperture_stop")
+    sensor = SensorPlane3D(x=sensor_x, half_width_y=18.0, half_width_z=18.0, label="sensor")
+    return LensSystem3D(surfaces, stop, sensor, "DoubleGaussDemo3D")
+
+
+def build_lens_system_3d(
+    mode: str = "biconvex",
+    sensor_x: float = 82.0,
+    stop_radius: float = 7.0,
+) -> LensSystem3D:
+    normalized_mode = (mode or "biconvex").strip().lower().replace("-", "_")
+    aliases = {
+        "simple": "biconvex",
+        "planar": "biconvex",
+        "planar_style": "biconvex",
+        "doublegauss": "double_gauss",
+        "gauss": "double_gauss",
+    }
+    normalized_mode = aliases.get(normalized_mode, normalized_mode)
+
+    if normalized_mode == "biconvex":
+        return build_biconvex_lens_3d(sensor_x=sensor_x, stop_radius=stop_radius)
+    if normalized_mode == "double_gauss":
+        return build_double_gauss_lens_3d(sensor_x=sensor_x, stop_radius=stop_radius)
+
+    valid = ", ".join(sorted(LENS_MODES))
+    raise ValueError(f"Unknown lens mode '{mode}'. Valid modes: {valid}")
 
 
 def build_planar_style_lens_3d(sensor_x: float = 82.0, stop_radius: float = 7.0) -> LensSystem3D:

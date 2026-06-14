@@ -1,0 +1,155 @@
+{
+  "created_at": "2026-06-15T01:53:04",
+  "parameters": {
+    "lens_mode": "biconvex",
+    "lens_name": "BiconvexDemo3D",
+    "object_distance_mm": 200.0,
+    "object_height_y_mm": 0.0,
+    "object_height_z_mm": 0.0,
+    "initial_sensor_x_mm": 82.0,
+    "stop_radius_mm": 7.0,
+    "minimum_sensor_x_mm": 8.1,
+    "focus_scan_min_mm": 8.1,
+    "focus_scan_max_mm": 120.0,
+    "focus_scan_count": 120,
+    "focus_scan_random_samples": 600,
+    "final_trace_random_samples": 2500,
+    "object_source": "models\\active_model.obj"
+  },
+  "results": {
+    "best_sensor_x_mm": 70.16218487394958,
+    "total_rays": 2500,
+    "sensor_hit_count": 2500,
+    "sensor_hit_rate": 1.0,
+    "psf_shape": [
+      129,
+      129
+    ],
+    "psf_crop_shape": [
+      65,
+      65
+    ],
+    "psf_sum": 1.0,
+    "psf_crop_sum": 1.0,
+    "scene_shape": [
+      128,
+      128
+    ],
+    "image_shape": [
+      128,
+      128
+    ],
+    "image_min": 0.0,
+    "image_max": 1.0,
+    "object_point_count": 420,
+    "object_total_rays": 50400,
+    "object_sensor_hit_count": 50400,
+    "object_sensor_hit_rate": 1.0,
+    "object_sensor_image_shape": [
+      256,
+      256
+    ],
+    "object_sensor_image_max": 1.0,
+    "event_camera": {
+      "frame_count": 18,
+      "duration_s": 0.18,
+      "contrast_threshold": 0.22,
+      "motion": {
+        "total_shift_pixels_yx": [
+          0.0,
+          0.0
+        ],
+        "object_shift_mm_yz": [
+          -7.0,
+          5.0
+        ],
+        "frame_source": "physical_ray_trace"
+      },
+      "physical_frame_trace_random_samples": 32,
+      "physical_frame_hit_counts": [
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440
+      ],
+      "physical_frame_total_rays": [
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440,
+        13440
+      ],
+      "event_count": 264746,
+      "positive_event_count": 133727,
+      "negative_event_count": 131019,
+      "active_pixel_count": 6759,
+      "max_events_per_pixel": 166.0
+    },
+    "object_x_range_mm": [
+      -200.63923118654577,
+      -199.08982407192127
+    ],
+    "object_y_range_mm": [
+      -20.4280864915136,
+      20.299186235759123
+    ],
+    "object_z_range_mm": [
+      -35.96363636363631,
+      20.036363636363685
+    ],
+    "termination_counts": {
+      "hit_sensor": 2500
+    },
+    "focus_analysis": {
+      "focus_found": true,
+      "reason": "interior_minimum",
+      "best_sensor_x_mm": 70.16218487394958,
+      "best_rms_radius_mm": 0.04048091519271803,
+      "best_hit_count": 600,
+      "valid_sensor_min_mm": 8.1,
+      "valid_sensor_max_mm": 120.0
+    }
+  },
+  "files": {
+    "focus_curve_image": "focus_curve.png",
+    "ray_trace_image": "ray_trace_three_views.png",
+    "psf_and_image": "psf_and_image.png",
+    "object_sensor_image": "object_sensor_image.png",
+    "object_sensor_full_frame": "object_sensor_full_frame.png",
+    "event_camera_summary": "event_camera_summary.png",
+    "event_video_strip": "event_video_strip.png",
+    "event_stream_csv": "event_stream.csv",
+    "focus_curve_csv": "focus_curve.csv",
+    "sensor_hits_csv": "sensor_hits_yz.csv",
+    "object_points_csv": "object_points.csv",
+    "object_sensor_hits_csv": "object_sensor_hits.csv",
+    "array_data": "simulation_data.npz"
+  }
+}

@@ -40,7 +40,15 @@
           <div class="toolbar">
             <input id="modelFileInput" type="file" accept=".glb,.gltf,.obj,model/gltf-binary,model/gltf+json" hidden />
             <button id="loadModelButton">加载模型</button>
+            <label class="toolbar-field">
+              <span>镜头</span>
+              <select id="lensModeSelect">
+                <option value="biconvex">双凸演示</option>
+                <option value="double_gauss">双高斯</option>
+              </select>
+            </label>
             <button id="runSimulationButton">运行程序</button>
+            <a class="text-button" href="/focus">二维对焦</a>
             <button id="resetCameraButton">重置视角</button>
             <button id="fitObjectButton">聚焦模型</button>
           </div>
@@ -76,15 +84,21 @@
           <aside class="sensor-panel">
             <div class="section-heading">
               <div>
-                <p class="eyebrow">Sensor playback</p>
+                <p class="eyebrow">Sensor monitor</p>
                 <h3>成像变化过程</h3>
+              </div>
+              <div class="sensor-switch">
+                <button id="sensorImageViewButton" class="active" title="实时成像">成像</button>
+                <button id="eventViewButton" title="事件相机">事件</button>
               </div>
             </div>
             <button id="sensorPreviewButton" class="sensor-preview" title="点击放大">
               <img id="sensorPreviewImage" alt="传感器完整成像" />
             </button>
+            <div id="eventPreview" class="event-preview" hidden>
+              <canvas id="eventCanvas" width="256" height="256"></canvas>
+            </div>
             <div class="playback-controls">
-              <button id="playButton">播放</button>
               <label>
                 帧
                 <input id="frameSlider" type="range" min="0" max="0" step="1" value="0" />

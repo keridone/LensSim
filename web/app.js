@@ -4,6 +4,7 @@ import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
 
 const state = {
   runs: [],
+  lensModes: {},
   activeRun: null,
   sceneData: null,
   playback: null,
@@ -22,6 +23,13 @@ const state = {
   sensorFrameTexture: null,
   sensorTextureBaseCentroid: null,
   liveImaging: true,
+  sensorView: "image",
+  eventCanvas: null,
+  eventCtx: null,
+  eventMap: null,
+  previousEventFrame: null,
+  eventAnimationId: null,
+  lastEventDrawTime: 0,
   rayGroup: null,
   renderer: null,
   scene: null,
@@ -43,13 +51,21 @@ const lightboxClose = document.querySelector("#lightboxClose");
 const refreshButton = document.querySelector("#refreshButton");
 const loadModelButton = document.querySelector("#loadModelButton");
 const modelFileInput = document.querySelector("#modelFileInput");
+const lensModeSelect = document.querySelector("#lensModeSelect");
 const runSimulationButton = document.querySelector("#runSimulationButton");
 const resetCameraButton = document.querySelector("#resetCameraButton");
 const fitObjectButton = document.querySelector("#fitObjectButton");
 const modelStatus = document.querySelector("#modelStatus");
-const playButton = document.querySelector("#playButton");
+const playButton = document.querySelector("#playButton") || {
+  textContent: "",
+  addEventListener: () => {},
+};
 const frameSlider = document.querySelector("#frameSlider");
 const frameReadout = document.querySelector("#frameReadout");
+const sensorImageViewButton = document.querySelector("#sensorImageViewButton");
+const eventViewButton = document.querySelector("#eventViewButton");
+const eventPreview = document.querySelector("#eventPreview");
+const eventCanvas = document.querySelector("#eventCanvas");
 const cameraSliders = {
   x: document.querySelector("#cameraX"),
   y: document.querySelector("#cameraY"),
@@ -80,9 +96,23 @@ async function fetchJson(url, options) {
 async function loadRuns(preferredRun = null) {
   const payload = await fetchJson("/api/results");
   state.runs = payload.runs;
+  state.lensModes = payload.lensModes || {};
   state.activeRun = preferredRun || state.activeRun || state.runs[0]?.name || null;
+  renderLensModeOptions();
   renderRunList();
   if (state.activeRun) await selectRun(state.activeRun);
+}
+
+function renderLensModeOptions() {
+  if (!lensModeSelect || Object.keys(state.lensModes).length === 0) return;
+  const current = lensModeSelect.value || "biconvex";
+  lensModeSelect.innerHTML = Object.keys(state.lensModes)
+    .map((mode) => {
+      const label = mode === "double_gauss" ? "双高斯" : mode === "biconvex" ? "双凸演示" : mode;
+      return `<option value="${mode}">${label}</option>`;
+    })
+    .join("");
+  lensModeSelect.value = state.lensModes[current] ? current : "biconvex";
 }
 
 function renderRunList() {
@@ -101,6 +131,7 @@ async function selectRun(runName) {
   stopPlayback();
   state.manualOffset = null;
   state.liveRayFrame = null;
+  resetEventState();
   state.activeRun = runName;
   renderRunList();
   const run = state.runs.find((item) => item.name === runName);
@@ -109,6 +140,10 @@ async function selectRun(runName) {
   renderGallery(run);
   renderSensorPreview(run);
   state.sceneData = await fetchJson(`/api/scene?run=${encodeURIComponent(runName)}`);
+  const runLensMode = state.sceneData?.summary?.parameters?.lens_mode || run?.summary?.parameters?.lens_mode;
+  if (lensModeSelect && runLensMode && lensModeSelect.querySelector(`option[value="${runLensMode}"]`)) {
+    lensModeSelect.value = runLensMode;
+  }
   state.playback = await fetchJson(`/api/playback?run=${encodeURIComponent(runName)}`);
   state.rayPlayback = await fetchJson(`/api/ray-paths?run=${encodeURIComponent(runName)}`);
   renderSceneData();
@@ -173,6 +208,16 @@ function renderSensorPreview(run) {
   sensorPreviewButton.onclick = () => openLightbox(src, imageLabels[preferred] || "传感器完整成像");
 }
 
+function setSensorView(view) {
+  state.sensorView = view;
+  const showEvent = view === "event";
+  sensorPreviewButton.hidden = showEvent;
+  eventPreview.hidden = !showEvent;
+  sensorImageViewButton?.classList.toggle("active", !showEvent);
+  eventViewButton?.classList.toggle("active", showEvent);
+  if (showEvent) drawEventMap();
+}
+
 function openLightbox(src, caption) {
   if (!src) return;
   lightboxImage.src = src;
@@ -188,6 +233,81 @@ function closeLightbox() {
   lightboxImage.src = "";
 }
 
+function resetEventState() {
+  if (!state.eventMap) return;
+  state.eventMap.fill(0);
+  state.previousEventFrame = null;
+  drawEventMap();
+}
+
+function sampleImageToGray(image) {
+  if (!state.eventCtx || !image?.naturalWidth || !image?.naturalHeight) return null;
+  const { width, height } = state.eventCanvas;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(image, 0, 0, width, height);
+  const data = ctx.getImageData(0, 0, width, height).data;
+  const gray = new Float32Array(width * height);
+  for (let i = 0, j = 0; i < data.length; i += 4, j += 1) {
+    gray[j] = (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255;
+  }
+  return gray;
+}
+
+function updateEventFromImage(image) {
+  if (!state.eventMap) return;
+  const gray = sampleImageToGray(image);
+  if (!gray) return;
+  if (!state.previousEventFrame) {
+    state.previousEventFrame = gray;
+    drawEventMap();
+    return;
+  }
+
+  const threshold = 0.08;
+  for (let i = 0; i < gray.length; i += 1) {
+    const delta = Math.abs(gray[i] - state.previousEventFrame[i]);
+    if (delta > threshold) {
+      state.eventMap[i] = Math.min(1, state.eventMap[i] + Math.min(1, delta * 5.5));
+    }
+  }
+  state.previousEventFrame = gray;
+  drawEventMap();
+}
+
+function animateEventCanvas() {
+  if (!state.eventCtx || !state.eventMap) return;
+  const now = performance.now();
+  const dt = Math.min(0.08, (now - state.lastEventDrawTime) / 1000);
+  state.lastEventDrawTime = now;
+  const decay = Math.exp(-dt / 0.55);
+  let active = false;
+  for (let i = 0; i < state.eventMap.length; i += 1) {
+    state.eventMap[i] *= decay;
+    if (state.eventMap[i] > 0.01) active = true;
+  }
+  if (active || state.sensorView === "event") drawEventMap();
+  state.eventAnimationId = requestAnimationFrame(animateEventCanvas);
+}
+
+function drawEventMap() {
+  if (!state.eventCtx || !state.eventMap) return;
+  const { width, height } = state.eventCanvas;
+  const imageData = state.eventCtx.createImageData(width, height);
+  for (let i = 0, p = 0; i < state.eventMap.length; i += 1, p += 4) {
+    const v = Math.max(0, Math.min(1, state.eventMap[i]));
+    imageData.data[p] = Math.round(60 * v);
+    imageData.data[p + 1] = Math.round(225 * v);
+    imageData.data[p + 2] = Math.round(190 * v);
+    imageData.data[p + 3] = Math.round(255 * Math.min(1, v * 1.8));
+  }
+  state.eventCtx.fillStyle = "#050606";
+  state.eventCtx.fillRect(0, 0, width, height);
+  state.eventCtx.putImageData(imageData, 0, 0);
+}
+
 function initScene() {
   state.scene = new THREE.Scene();
   state.scene.background = new THREE.Color(0x080a0b);
@@ -199,6 +319,7 @@ function initScene() {
   state.renderer = new THREE.WebGLRenderer({ antialias: true });
   state.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   sceneHost.appendChild(state.renderer.domElement);
+  initEventCanvas();
 
   state.view = new ViewController(state.camera, state.renderer.domElement);
   state.view.lookAt(new THREE.Vector3(-80, 0, 0));
@@ -221,6 +342,16 @@ function initScene() {
   Object.values(cameraSliders).forEach((slider) => slider.addEventListener("input", updateCameraFromSliders));
   resizeScene();
   animate();
+}
+
+function initEventCanvas() {
+  if (!eventCanvas) return;
+  state.eventCanvas = eventCanvas;
+  state.eventCtx = eventCanvas.getContext("2d", { willReadFrequently: true });
+  state.eventMap = new Float32Array(eventCanvas.width * eventCanvas.height);
+  state.previousEventFrame = null;
+  state.lastEventDrawTime = performance.now();
+  animateEventCanvas();
 }
 
 function resizeScene() {
@@ -809,13 +940,24 @@ function fitObject() {
 }
 
 async function runSimulation() {
+  const requestedLensMode = lensModeSelect?.value || "biconvex";
   runSimulationButton.classList.add("is-busy");
   runSimulationButton.textContent = "运行中...";
   try {
-    const payload = await fetchJson("/api/run", { method: "POST" });
+    const payload = await fetchJson("/api/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lensMode: requestedLensMode }),
+    });
     state.runs = payload.runs || [];
-    const latest = state.runs[0]?.name || state.activeRun;
+    const matchingLatest = state.runs.find(
+      (run) => run.summary?.parameters?.lens_mode === requestedLensMode,
+    );
+    const latest = matchingLatest?.name || state.runs[0]?.name || state.activeRun;
     await loadRuns(latest);
+    if (lensModeSelect?.querySelector(`option[value="${requestedLensMode}"]`)) {
+      lensModeSelect.value = requestedLensMode;
+    }
     if (!payload.ok) {
       console.error(payload.stderr || payload.stdout);
       runSimulationButton.textContent = "运行失败";
@@ -862,6 +1004,9 @@ resetCameraButton.addEventListener("click", resetCamera);
 fitObjectButton.addEventListener("click", fitObject);
 playButton.addEventListener("click", togglePlayback);
 frameSlider.addEventListener("input", () => updatePlaybackFrame(Number(frameSlider.value)));
+sensorImageViewButton?.addEventListener("click", () => setSensorView("image"));
+eventViewButton?.addEventListener("click", () => setSensorView("event"));
+sensorPreviewImage.addEventListener("load", () => updateEventFromImage(sensorPreviewImage));
 lightboxClose.addEventListener("click", closeLightbox);
 lightbox.addEventListener("click", (event) => {
   if (event.target === lightbox) closeLightbox();

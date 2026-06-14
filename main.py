@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 from collections import Counter
 from datetime import datetime
 import json
@@ -19,7 +20,7 @@ from lens3d.geometry import Vec3
 from lens3d.imaging import synthetic_scene, simulate_gray_cmos_first_step
 from lens3d.model_target import load_obj_as_target_points
 from lens3d.psf import crop_psf_center, hits_to_psf, sensor_hits
-from lens3d.system import build_planar_style_lens_3d
+from lens3d.system import LENS_MODES, build_lens_system_3d
 from lens3d.visualization import (
     plot_event_camera_results,
     plot_event_video_strip,
@@ -30,6 +31,17 @@ from lens3d.visualization import (
 )
 
 ACTIVE_MODEL_PATH = Path("models") / "active_model.obj"
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Run the LensSim 3D optical simulation.")
+    parser.add_argument(
+        "--lens-mode",
+        choices=sorted(LENS_MODES),
+        default="biconvex",
+        help="Lens prescription to use for this run.",
+    )
+    return parser.parse_args()
 
 
 def print_summary(results) -> None:
@@ -251,6 +263,8 @@ def hits_to_sensor_image(
 def write_simulation_outputs(
     output_dir: Path,
     *,
+    lens_mode: str,
+    lens_name: str,
     object_distance: float,
     object_height_y: float,
     object_height_z: float,
@@ -353,6 +367,8 @@ def write_simulation_outputs(
     summary = {
         "created_at": datetime.now().isoformat(timespec="seconds"),
         "parameters": {
+            "lens_mode": lens_mode,
+            "lens_name": lens_name,
             "object_distance_mm": object_distance,
             "object_height_y_mm": object_height_y,
             "object_height_z_mm": object_height_z,
@@ -456,7 +472,7 @@ def write_simulation_outputs(
     )
 
 
-def main() -> None:
+def main(lens_mode: str = "biconvex") -> None:
     object_distance = 200.0
     object_height_y = 0.0
     object_height_z = 0.0
@@ -466,7 +482,12 @@ def main() -> None:
     run_name = datetime.now().strftime("run_%Y%m%d_%H%M%S")
     output_dir = Path("outputs") / run_name
 
-    lens = build_planar_style_lens_3d(sensor_x=initial_sensor_x, stop_radius=stop_radius)
+    lens = build_lens_system_3d(
+        mode=lens_mode,
+        sensor_x=initial_sensor_x,
+        stop_radius=stop_radius,
+    )
+    print(f"Lens mode: {lens_mode} ({lens.name})")
     object_point = Vec3(-object_distance, object_height_y, object_height_z)
 
     min_sensor_x = minimum_sensor_x(lens, clearance=0.1)
@@ -597,6 +618,8 @@ def main() -> None:
 
     write_simulation_outputs(
         output_dir,
+        lens_mode=lens_mode,
+        lens_name=lens.name,
         object_distance=object_distance,
         object_height_y=object_height_y,
         object_height_z=object_height_z,
@@ -624,4 +647,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    args = parse_args()
+    main(lens_mode=args.lens_mode)
